@@ -1,16 +1,20 @@
 import { signup } from "../lib/servicefirebase";
-import type { NextApiRequest, NextApiResponse } from "next";
+import { NextRequest, NextResponse } from "next/server";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method === "POST") {
-    await signup(req.body, (result: any) => {
-      if (result.status === "success") {
-        res.status(200).json({ status: true, message: result.message });
-      } else {
-        res.status(400).json({ status: false, message: result.message });
-      }
-    });
+export async function POST(req: NextRequest) {
+  const body = await req.json();
+
+  const result = await new Promise<{ status: string; message: string }>(
+    (resolve) => {
+      signup(body, (result: { status: string; message: string }) => {
+        resolve(result);
+      });
+    }
+  );
+
+  if (result.status === "success") {
+    return NextResponse.json({ status: true, message: result.message }, { status: 200 });
   } else {
-    res.status(405).json({ status: false, message: "Method not allowed" });
+    return NextResponse.json({ status: false, message: result.message }, { status: 400 });
   }
 }
